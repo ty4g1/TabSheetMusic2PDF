@@ -53,11 +53,11 @@ def create_tab_pdf(folder_path, title, youtube_link, icon_path, output_folder):
     # B. Place Title (Right of Spine)
     pdf.set_xy(tabs_x + 2, icon_y_start + 2) # Align text vertically with icon
     pdf.set_font("Helvetica", style='B', size=24)
-    pdf.cell(0, 10, title, new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(printable_width, 10, title)
     
     # Set cursor for the first tab image
     # We start below the icon/title area
-    cursor_y = icon_y_start + icon_width + 10 
+    cursor_y = max(pdf.get_y(), icon_y_start + icon_width) + 5
 
     # 5. Process Tab Images
     valid_extensions = ('.png', '.jpg', '.jpeg', '.bmp')

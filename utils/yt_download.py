@@ -1,27 +1,29 @@
 import yt_dlp
 import re
 import os
+import unicodedata
 
 def sanitize_title(title):
-    """
-    Removes specific words from the title (case-insensitive) and cleans up extra spaces.
-    """
-    # List of words/characters to remove
-    blocklist = ['guitar', 'tutorial', 'easy', 'slow', r'\|', 'tab']
+    # 1. Normalize Unicode characters (e.g., converts ’ to ', and é to e)
+    # NFKD decomposes characters, then we encode to ascii and ignore errors
+    title = unicodedata.normalize('NFKD', title)
+    title = title.encode('ascii', 'ignore').decode('ascii')
+
+    # 2. Define blocklist
+    # Note: We removed the pipe from the regex because pipes don't have word boundaries (\b)
+    blocklist = ['guitar', 'tutorial', 'easy', 'slow', 'tab']
     
-    # Create a regex pattern: \b ensures whole word matching, re.IGNORECASE handles casing
-    # We join them with OR (|)
+    # Create pattern for whole words
     pattern = r'\b(?:' + '|'.join(blocklist) + r')\b'
     
-    # Remove the blocked words
-    # Note: re.sub with flags needs the regex object or the flags argument
+    # 3. Remove blocked words (case-insensitive)
     clean_title = re.sub(pattern, '', title, flags=re.IGNORECASE)
     
-    # Also remove the literal pipe character if it wasn't caught by \b boundaries 
-    # (pipes often don't have word boundaries like letters do)
-    clean_title = clean_title.replace('|', '')
+    # 4. Remove specific non-compliant symbols and the pipe
+    # This regex removes anything that isn't a letter, number, space, or basic punctuation
+    clean_title = re.sub(r'[|/\\:?*<>"]', '', clean_title)
 
-    # Clean up double spaces or leading/trailing whitespace left behind
+    # 5. Clean up extra whitespace
     return " ".join(clean_title.split())
 
 def download_video(url, output_folder):
